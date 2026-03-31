@@ -1,0 +1,117 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id              Int              @id @default(autoincrement())
+  name            String
+  email           String           @unique
+  password        String
+  role            String           // "Admin", "Doctor", "Patient"
+  isVerified      Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  patientProfile  PatientProfile?
+  doctorProfile   DoctorProfile?
+  loginHistory    LoginHistory[]
+  sentMessages    Chat[]           @relation("SentMessages")
+  recvMessages    Chat[]           @relation("RecvMessages")
+  notifications   Notification[]
+}
+
+model PatientProfile {
+  id               Int              @id @default(autoincrement())
+  userId           Int              @unique
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bloodGroup       String?
+  heartRate        Int?
+  bloodPressure    String?          // e.g., "120/80"
+  sugarLevel       Int?
+  medicationAdherence Int?          // percentage
+  missedMedications Int?            @default(0)
+  healthRisk       String?          @default("low") // low, medium, high
+  doctorId         Int?             // assigned doctor
+  doctor           DoctorProfile?   @relation(fields: [doctorId], references: [id], onDelete: SetNull)
+  reports          PatientReport[]
+  appointments     Appointment[]
+}
+
+model DoctorProfile {
+  id               Int              @id @default(autoincrement())
+  userId           Int              @unique
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  specialty        String?
+  patients         PatientProfile[]
+  appointments     Appointment[]
+  notes            DoctorNote[]
+}
+
+model PatientReport {
+  id               Int              @id @default(autoincrement())
+  patientId        Int
+  patient          PatientProfile   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  title            String
+  fileUrl          String
+  fileType         String           // pdf, image
+  createdAt        DateTime         @default(now())
+}
+
+model DoctorNote {
+  id               Int              @id @default(autoincrement())
+  doctorId         Int
+  doctor           DoctorProfile    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patientId        Int
+  patientIdRef     Int?             // Reference to PatientProfile id directly if needed
+  note             String
+  createdAt        DateTime         @default(now())
+}
+
+model Appointment {
+  id               Int              @id @default(autoincrement())
+  patientId        Int
+  patient          PatientProfile   @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId         Int
+  doctor           DoctorProfile    @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  date             DateTime
+  status           String           @default("upcoming") // upcoming, completed, cancelled
+  reason           String?
+  createdAt        DateTime         @default(now())
+}
+
+model Notification {
+  id               Int              @id @default(autoincrement())
+  userId           Int
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title            String
+  message          String
+  type             String           // e.g., "reminder", "alert", "message"
+  isRead           Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+}
+
+model Chat {
+  id               Int              @id @default(autoincrement())
+  senderId         Int
+  sender           User             @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiverId       Int
+  receiver         User             @relation("RecvMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  message          String?
+  fileUrl          String?
+  fileType         String?          // image, pdf
+  isSeen           Boolean          @default(false)
+  createdAt        DateTime         @default(now())
+}
+
+model LoginHistory {
+  id               Int              @id @default(autoincrement())
+  userId           Int
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress        String?
+  userAgent        String?
+  loginTime        DateTime         @default(now())
+}

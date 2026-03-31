@@ -261,25 +261,27 @@
         <div id="role-selection">
             <h2 style="font-size: 2.5rem;">Choose Your Role</h2>
             <p style="color: var(--text-dim); margin-top: -10px;">Select an interface to continue</p>
+            <a href="patient.html">
+                <div class="role-grid">
+                    <div class="glass-card role-card" onclick="selectRole('patient')">
+                        <div class="role-icon">♥</div>
 
-            <div class="role-grid">
-                <div class="glass-card role-card" onclick="selectRole('patient')">
-                    <div class="role-icon">♥</div>
-                    <a href="patient.html">
                         <h3>Patient</h3>
                         <p>Monitor your health metrics and get personalized insights.</p>
-                    </a>
-                </div>
 
+                    </div>
+            </a>
+            <a href="doctor.html">
                 <div class="glass-card role-card" onclick="selectRole('doctor')">
                     <div class="role-icon">✚</div>
-                    <a href="doctor.html">
-                        <h3>DOCTOR</h3>
-                        <p>Monitor patient risk factors, predict drop-offs, and take clinical action instantly.</p>
-                    </a>
+
+                    <h3>DOCTOR</h3>
+                    <p>Monitor patient risk factors, predict drop-offs, and take clinical action instantly.</p>
+
                 </div>
-            </div>
+            </a>
         </div>
+    </div>
     </div>
 
     <script>
@@ -405,7 +407,7 @@
                 duration: 0.5,
                 ease: "power2.in",
                 onComplete: () => {
-                    alert("System loading " + role + " dashboard...");
+
                 }
             });
         }

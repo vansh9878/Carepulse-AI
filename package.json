@@ -9,16 +9,22 @@
     "seed": "node seed.js"
   },
   "dependencies": {
+    "@prisma/client": "^5.10.0",
+    "axios": "^1.14.0",
     "bcryptjs": "^2.4.3",
-    "cors": "^2.8.5",
-    "dotenv": "^16.4.5",
-    "express": "^4.19.2",
-    "jsonwebtoken": "^9.0.2",
+    "cors": "^2.8.6",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.1",
+    "jsonwebtoken": "^9.0.3",
     "mongoose": "^8.3.4",
+    "multer": "^2.1.1",
     "node-cron": "^4.2.1",
+    "nodemailer": "^8.0.4",
+    "socket.io": "^4.8.3",
     "twilio": "^5.13.1"
   },
   "devDependencies": {
-    "nodemon": "^3.1.0"
+    "nodemon": "^3.1.14",
+    "prisma": "^5.10.0"
   }
 }
