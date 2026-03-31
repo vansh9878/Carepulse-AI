@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vitality AI | Interactive Story</title>
+
+    <!-- Dependencies -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #030303;
+            --accent: #ff0033;
+            --text: #ffffff;
+            --text-muted: #888;
+        }
+
+        :root.light-mode {
+            --bg: #fdf6f7;
+            --accent: #ff6b81;
+            --text: #333333;
+            --text-muted: #666666;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Overlay UI */
+        .scroll-wrapper {
+            position: relative;
+            z-index: 2;
+        }
+
+        section {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 20px;
+            box-sizing: border-box;
+        }
+
+        .content-box {
+            max-width: 800px;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+
+        h2 {
+            font-size: clamp(2rem, 8vw, 4.5rem);
+            font-weight: 800;
+            margin: 0;
+            text-transform: uppercase;
+            letter-spacing: -2px;
+            line-height: 0.9;
+        }
+
+        p {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            margin-top: 20px;
+            font-weight: 300;
+        }
+
+        /* Button Design */
+        .cta-btn {
+            margin-top: 40px;
+            padding: 18px 45px;
+            background: transparent;
+            color: var(--accent);
+            border: 2px solid var(--accent);
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: 0.3s;
+            box-shadow: 0 0 20px rgba(255, 0, 51, 0.2);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .cta-btn:hover {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 0 40px rgba(255, 0, 51, 0.6);
+        }
+
+        /* Ambient background effects */
+        .vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, transparent 20%, rgba(0, 0, 0, 0.8) 100%);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 50%, rgba(255, 0, 51, 0.02) 50%);
+            background-size: 100% 4px;
+            z-index: 4;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+
+        .theme-toggle-wrapper {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .toggle {
+            width: 44px;
+            height: 24px;
+            background: #333;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .toggle.active {
+            background: #ffb6c1;
+            /* Pastel pink */
+            border-color: #ffb6c1;
+        }
+
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 1px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .toggle.active::after {
+            left: 20px;
+        }
+
+        .logo {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 130px;
+            height: auto;
+            z-index: 5;
+            /* above everything */
+            pointer-events: none;
+            /* so it doesn't block clicks */
+        }
+    </style>
+    <script>
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.add('light-mode');
+        }
+    </script>
+</head>
+
+<body>
+    <img src="images/logo.png" alt="CarePulse AI Logo" class="logo">
+
+    <div class="theme-toggle-wrapper">
+        <span id="themeLabel">Dark Mode</span>
+        <div class="toggle" id="themeToggle"></div>
+    </div>
+    <div id="canvas-container"></div>
+    <div class="vignette"></div>
+    <div class="scanline"></div>
+
+    <div class="scroll-wrapper">
+        <section id="section1">
+            <div class="content-box">
+                <h2>Every heartbeat<br>matters</h2>
+                <p>Monitoring the rhythm of patient health.</p>
+            </div>
+        </section>
+
+        <section id="section2">
+            <div class="content-box">
+                <h2>But patients<br>silently stop</h2>
+                <p>The rhythm breaks long before the final visit.</p>
+            </div>
+        </section>
+
+        <section id="section3">
+            <div class="content-box">
+                <h2>Predict the<br>drop-off</h2>
+                <p>AI identifies the signals of disengagement.</p>
+            </div>
+        </section>
+
+        <section id="section4">
+            <div class="content-box">
+                <h2>Intervene<br>Instantly</h2>
+                <a href="login.html" style="text-decoration: none;">
+                    <button class="cta-btn" id="aiBtn">CLICK HERE</button>
+                </a>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        /**
+         * 3D SCENE SETUP
+         */
+        let scene, camera, renderer, heartPoints, particles;
+        let heartState = {
+            pulseSpeed: 1.0,
+            rotationSpeed: 0.002,
+            glowIntensity: 0.5,
+            shake: 0,
+            scale: 1.0
+        };
+
+        function initThree() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            // Create Heart Points (Mathematical Heart Shape)
+            const count = 15000;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+
+            for (let i = 0; i < count; i++) {
+                // Heart Parametric Equation
+                const t = Math.random() * Math.PI * 2;
+                const p = Math.random() * Math.PI * 2;
+
+                // Classic Heart Formula (scaled)
+                let x = 16 * Math.pow(Math.sin(t), 3);
+                let y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+                let z = (Math.random() - 0.5) * 8; // Depth
+
+                // Normalizing size
+                positions[i * 3] = (x / 16) * 1.5;
+                positions[i * 3 + 1] = (y / 16) * 1.5;
+                positions[i * 3 + 2] = (z / 16) * 1.5;
+
+                // Color Variation (Reds)
+                colors[i * 3] = 0.8 + Math.random() * 0.2; // Red
+                colors[i * 3 + 1] = 0.0; // Green
+                colors[i * 3 + 2] = 0.1; // Blue
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.015,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+
+            heartPoints = new THREE.Points(geometry, material);
+            scene.add(heartPoints);
+
+            // Ambient floating particles
+            const bgGeom = new THREE.BufferGeometry();
+            const bgPos = new Float32Array(2000 * 3);
+            for (let i = 0; i < 6000; i++) bgPos[i] = (Math.random() - 0.5) * 20;
+            bgGeom.setAttribute('position', new THREE.BufferAttribute(bgPos, 3));
+            particles = new THREE.Points(bgGeom, new THREE.PointsMaterial({ color: 0xff0033, size: 0.01, transparent: true, opacity: 0.2 }));
+            scene.add(particles);
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const time = Date.now() * 0.001;
+
+            // Heartbeat Logic
+            // Beats fast or slow depending on heartState.pulseSpeed
+            const pulse = 1 + Math.sin(time * 4 * heartState.pulseSpeed) * (0.05 * heartState.pulseSpeed);
+            heartPoints.scale.set(
+                pulse * heartState.scale,
+                pulse * heartState.scale,
+                pulse * heartState.scale
+            );
+
+            // Shake effect (Section 3)
+            if (heartState.shake > 0) {
+                heartPoints.position.x = (Math.random() - 0.5) * heartState.shake;
+                heartPoints.position.y = (Math.random() - 0.5) * heartState.shake;
+            } else {
+                heartPoints.position.x = 0;
+                heartPoints.position.y = 0;
+            }
+
+            heartPoints.rotation.y += heartState.rotationSpeed;
+            heartPoints.rotation.z += heartState.rotationSpeed * 0.5;
+
+            // Particles rotation
+            particles.rotation.y -= 0.0005;
+
+            renderer.render(scene, camera);
+        }
+
+        /**
+         * SCROLL ANIMATIONS
+         */
+        gsap.registerPlugin(ScrollTrigger);
+
+        function initScrollEffects() {
+            const sections = gsap.utils.toArray('section');
+
+            // Fade in text boxes
+            sections.forEach((section) => {
+                gsap.to(section.querySelector('.content-box'), {
+                    scrollTrigger: {
+                        trigger: section,
+                        start: "top 60%",
+                        end: "top 20%",
+                        scrub: true
+                    },
+                    opacity: 1,
+                    y: 0
+                });
+            });
+
+            // Master Timeline for the Heart Properties
+            const tl = gsap.timeline({
+                scrollTrigger: {
+                    trigger: ".scroll-wrapper",
+                    start: "top top",
+                    end: "bottom bottom",
+                    scrub: 1
+                }
+            });
+
+            // Section 1 -> 2: Increase speed and rotation
+            tl.to(heartState, {
+                pulseSpeed: 2.5,
+                rotationSpeed: 0.01,
+                scale: 1.2,
+                duration: 1
+            }, 0);
+
+            // Section 2 -> 3: Intensity / Shaking / Rapid Beat
+            tl.to(heartState, {
+                pulseSpeed: 6.0,
+                shake: 0.05,
+                rotationSpeed: 0.03,
+                scale: 1.5,
+                duration: 1
+            }, 1);
+
+            // Section 3 -> 4: Stability and Reveal
+            tl.to(heartState, {
+                pulseSpeed: 1.5,
+                shake: 0,
+                rotationSpeed: 0.005,
+                scale: 1.1,
+                duration: 1
+            }, 2);
+
+            // Final Button Reveal
+            gsap.to(".cta-btn", {
+                scrollTrigger: {
+                    trigger: "#section4",
+                    start: "top 40%",
+                    toggleActions: "play none none reverse"
+                },
+                opacity: 1,
+                pointerEvents: "all",
+                y: -10,
+                duration: 1
+            });
+        }
+
+        // Handle Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Theme Toggle
+        const themeToggleWrapper = document.getElementById('themeToggle');
+        const themeLabel = document.getElementById('themeLabel');
+
+        if (document.documentElement.classList.contains('light-mode')) {
+            themeToggleWrapper.classList.add('active');
+            themeLabel.innerText = 'Light Mode';
+        } else {
+            themeLabel.innerText = 'Dark Mode';
+        }
+
+        themeToggleWrapper.addEventListener('click', () => {
+            document.documentElement.classList.toggle('light-mode');
+            themeToggleWrapper.classList.toggle('active');
+            if (document.documentElement.classList.contains('light-mode')) {
+                localStorage.setItem('theme', 'light');
+                themeLabel.innerText = 'Light Mode';
+            } else {
+                localStorage.setItem('theme', 'dark');
+                themeLabel.innerText = 'Dark Mode';
+            }
+        });
+
+        // Initialize Everything
+        window.onload = () => {
+            initThree();
+            initScrollEffects();
+        };
+    </script>
+</body>
+
+</html>

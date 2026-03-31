@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CarePulse AI | SMS Notifications</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030303;
+            --accent: #ff0033;
+            --text: #ffffff;
+            --text-muted: #888;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --border: rgba(255, 0, 51, 0.3);
+        }
+
+        :root.light-mode {
+            --bg: #fdf6f7;
+            --accent: #ff6b81;
+            --text: #333333;
+            --text-muted: #666666;
+            --card-bg: #ffffff;
+            --border: #ffb6c1;
+        }
+
+        body {
+            margin: 0;
+            padding: 40px 20px;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border: 1px solid var(--border);
+        }
+
+        h2 {
+            margin-top: 0;
+            font-weight: 800;
+            text-align: center;
+            color: var(--accent);
+            text-transform: uppercase;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            box-sizing: border-box;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            box-shadow: 0 0 10px rgba(255, 107, 129, 0.2);
+            border-color: var(--accent);
+        }
+
+        button {
+            width: 100%;
+            padding: 16px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 20px;
+        }
+
+        button:hover {
+            box-shadow: 0 0 20px rgba(255, 107, 129, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .response-msg {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+            text-align: center;
+            font-weight: 500;
+        }
+
+        .success { background: rgba(46, 213, 115, 0.2); color: #2ed573; border: 1px solid #2ed573; }
+        .error { background: rgba(255, 71, 87, 0.2); color: #ff4757; border: 1px solid #ff4757; }
+
+        .time-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .time-row .form-group {
+            flex: 1;
+        }
+    </style>
+</head>
+<body class="light-mode">
+    <div class="container">
+        <h2>Send SMS Reminder</h2>
+        <form id="smsForm">
+            <div class="form-group">
+                <label for="reminderType">Reminder Type</label>
+                <select id="reminderType" required>
+                    <option value="medication">Medication Reminder</option>
+                    <option value="appointment">Appointment Reminder</option>
+                    <option value="emergency">Emergency Alert (Immediate)</option>
+                    <option value="custom">Custom Health Check / Reminder</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="userId">Patient / User ID</label>
+                <input type="text" id="userId" placeholder="E.g. USER-123" value="TEST_USER_1" required>
+            </div>
+
+            <div class="form-group">
+                <label for="phoneNumber">Phone Number (With Country Code)</label>
+                <input type="tel" id="phoneNumber" placeholder="+1234567890" required>
+            </div>
+
+            <div class="form-group">
+                <label for="message">Message</label>
+                <textarea id="message" rows="4" placeholder="Reminder: Please take your blood pressure medicine at 8:00 PM." required></textarea>
+            </div>
+
+            <div class="time-row" id="timeFields">
+                <div class="form-group">
+                    <label for="date">Date</label>
+                    <input type="date" id="date">
+                </div>
+                <div class="form-group">
+                    <label for="time">Time</label>
+                    <input type="time" id="time">
+                </div>
+            </div>
+
+            <button type="submit">Schedule SMS</button>
+        </form>
+
+        <div id="responseMsg" class="response-msg"></div>
+    </div>
+
+    <script>
+        // Check for dark mode preference
+        if (localStorage.getItem('theme') === 'dark') {
+            document.body.classList.remove('light-mode');
+        }
+
+        const form = document.getElementById('smsForm');
+        const typeSelect = document.getElementById('reminderType');
+        const timeFields = document.getElementById('timeFields');
+        const messageInput = document.getElementById('message');
+        const btn = document.querySelector('button');
+
+        // Autofill examples based on selection
+        const examples = {
+            medication: "Reminder: Please take your blood pressure medicine at 8:00 PM.",
+            appointment: "Reminder: You have an appointment with Dr. Sharma tomorrow at 10:00 AM.",
+            emergency: "Emergency Alert: Patient heart rate is abnormal. Please check immediately.",
+            custom: "Reminder: Drink water and stay hydrated."
+        };
+
+        typeSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            messageInput.placeholder = examples[val] || '';
+            messageInput.value = examples[val] || '';
+
+            // Emergency doesn't need date/time, it sends immediately
+            if (val === 'emergency') {
+                timeFields.style.display = 'none';
+                btn.innerText = "Send Alert Now";
+            } else {
+                timeFields.style.display = 'flex';
+                btn.innerText = "Schedule SMS";
+            }
+        });
+
+        // Set default date/time to today/now
+        const now = new Date();
+        document.getElementById('date').value = now.toISOString().split('T')[0];
+        document.getElementById('time').value = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const endpointMap = {
+                medication: '/api/sms/medication',
+                appointment: '/api/sms/appointment',
+                emergency: '/api/sms/emergency',
+                custom: '/api/sms/custom'
+            };
+
+            const type = typeSelect.value;
+            const payload = {
+                userId: document.getElementById('userId').value,
+                phoneNumber: document.getElementById('phoneNumber').value,
+                message: document.getElementById('message').value
+            };
+
+            if (type !== 'emergency') {
+                payload.date = document.getElementById('date').value;
+                payload.time = document.getElementById('time').value;
+            }
+
+            const responseDiv = document.getElementById('responseMsg');
+            responseDiv.style.display = 'block';
+            responseDiv.className = 'response-msg';
+            responseDiv.innerText = 'Processing...';
+
+            try {
+                const res = await fetch(`http://localhost:5000${endpointMap[type]}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await res.json();
+                
+                if (res.ok) {
+                    responseDiv.classList.add('success');
+                    responseDiv.innerText = data.message;
+                } else {
+                    responseDiv.classList.add('error');
+                    responseDiv.innerText = data.error || data.message || 'An error occurred. Check backend logs.';
+                }
+            } catch (err) {
+                responseDiv.classList.add('error');
+                responseDiv.innerText = 'Failed to connect to the server. Is it running?';
+            }
+        });
+
+        // Set initial example
+        messageInput.value = examples.medication;
+    </script>
+</body>
+</html>

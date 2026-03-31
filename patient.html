@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAREPULSE AI | Premium Patient Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #08080a;
+            --card-bg: rgba(18, 18, 22, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-red: #ff2d55;
+            --accent-blue: #00d2ff;
+            --accent-gold: #ffb800;
+            /* New Gold Accent for Credits */
+            --text-main: #ffffff;
+            --text-dim: #8e8e93;
+            --success: #10b981;
+            --card-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            --transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        :root.light-mode {
+            --bg: #fdf6f7;
+            --card-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(0, 0, 0, 0.08);
+            --accent-red: #ff6b81;
+            --accent-blue: #00a8cc;
+            --accent-gold: #d49800;
+            --text-main: #333333;
+            --text-dim: #666666;
+            --success: #059669;
+            --card-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 10% 10%, rgba(255, 45, 85, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 90%, rgba(0, 210, 255, 0.05) 0%, transparent 40%);
+        }
+
+        /* --- TOP BAR --- */
+        .top-bar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            height: 80px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 1000;
+        }
+
+        .brand {
+            font-weight: 800;
+            font-size: 1.2rem;
+            letter-spacing: -0.5px;
+        }
+
+        .brand span {
+            color: var(--accent-red);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .adherence-badge {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid var(--success);
+            color: var(--success);
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+        }
+
+        /* CREDIT BADGE */
+        .credit-badge {
+            background: rgba(255, 184, 0, 0.1);
+            border: 1px solid var(--accent-gold);
+            color: var(--accent-gold);
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-weight: 700;
+            font-size: 0.85rem;
+            box-shadow: 0 0 15px rgba(255, 184, 0, 0.15);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--accent-red), #ff6b8b);
+            border: 2px solid var(--glass-border);
+        }
+
+        .back-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 10px;
+            background: transparent;
+            border: 2px solid var(--text-main);
+            color: var(--text-main);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 900;
+            transition: 0.3s;
+        }
+
+        .back-btn:hover {
+            background: var(--text-main);
+            color: var(--bg);
+            transform: scale(1.1);
+        }
+
+        /* --- GRID SYSTEM --- */
+        .dashboard-container {
+            max-width: 1300px;
+            margin: 110px auto 40px;
+            padding: 0 25px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: auto;
+            gap: 25px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 28px;
+            backdrop-filter: blur(30px);
+            box-shadow: var(--card-shadow);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-8px) scale(1.01);
+            border-color: rgba(255, 45, 85, 0.4);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 45, 85, 0.1);
+        }
+
+        .card-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-dim);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* --- SECTION 1: ADHERENCE HERO --- */
+        .hero-score-box {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .progress-ring {
+            width: 140px;
+            height: 140px;
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .progress-ring svg {
+            transform: rotate(-90deg);
+            width: 140px;
+            height: 140px;
+        }
+
+        .progress-ring circle {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke: rgba(255, 255, 255, 0.05);
+        }
+
+        .progress-ring .active-bar {
+            stroke: var(--accent-red);
+            stroke-dasharray: 408;
+            stroke-dashoffset: 61;
+            transition: stroke-dashoffset 2s ease-in-out;
+            filter: drop-shadow(0 0 8px var(--accent-red));
+        }
+
+        .score-num {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 2rem;
+            font-weight: 800;
+        }
+
+        /* --- REWARDS ITEMS --- */
+        .reward-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 12px;
+            border-radius: 16px;
+            margin-bottom: 10px;
+            border: 1px solid transparent;
+            transition: 0.3s;
+        }
+
+        .reward-item:hover {
+            border-color: var(--accent-gold);
+            background: rgba(255, 184, 0, 0.05);
+        }
+
+        .reward-info p {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .reward-info span {
+            font-size: 0.7rem;
+            color: var(--accent-gold);
+            font-weight: 700;
+        }
+
+        .redeem-btn {
+            background: var(--accent-gold);
+            color: black;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        /* --- REST OF EXISTING STYLES --- */
+        .metric-row {
+            margin-bottom: 22px;
+        }
+
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .bar-wrap {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: var(--accent-red);
+            border-radius: 10px;
+            transition: width 1.5s ease;
+        }
+
+        .pulse-container {
+            height: 40px;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .pulse-svg {
+            stroke: var(--accent-blue);
+            stroke-width: 2;
+            fill: none;
+        }
+
+        .med-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .med-row:last-child {
+            border: none;
+        }
+
+        .med-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .med-meta {
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        .status-tag {
+            font-size: 0.7rem;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .status-tag.success {
+            color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-left: 25px;
+            margin-bottom: 25px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-red);
+            box-shadow: 0 0 10px var(--accent-red);
+        }
+
+        .timeline-item::after {
+            content: '';
+            position: absolute;
+            left: 5px;
+            top: 22px;
+            width: 2px;
+            height: 30px;
+            background: var(--glass-border);
+        }
+
+        .circle-wrap {
+            display: flex;
+            gap: 15px;
+        }
+
+        .buddy {
+            text-align: center;
+            flex: 1;
+        }
+
+        .buddy-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 15px;
+            background: #1c1c22;
+            margin: 0 auto 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--glass-border);
+            position: relative;
+        }
+
+        .status-dot {
+            position: absolute;
+            bottom: -2px;
+            right: -2px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            border: 2px solid var(--bg);
+            background: var(--success);
+        }
+
+        .chatbot-trigger {
+            position: fixed;
+            bottom: 40px;
+            right: 40px;
+            width: 65px;
+            height: 65px;
+            border-radius: 20px;
+            background: var(--accent-red);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 15px 30px rgba(255, 45, 85, 0.4);
+            z-index: 2000;
+            transition: var(--transition);
+        }
+
+        .chat-window {
+            position: fixed;
+            bottom: 120px;
+            right: 40px;
+            width: 350px;
+            height: 500px;
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 28px;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 25px 80px rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+        }
+
+        .chat-header {
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid var(--glass-border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chat-body {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .bubble {
+            padding: 12px 16px;
+            border-radius: 18px;
+            font-size: 0.9rem;
+            max-width: 85%;
+            line-height: 1.4;
+        }
+
+        .bubble.ai {
+            background: rgba(255, 255, 255, 0.05);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .bubble.user {
+            background: var(--accent-red);
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .chat-input {
+            padding: 15px;
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .chat-input input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 12px;
+            color: var(--text-main);
+            outline: none;
+        }
+
+        button.action-btn {
+            background: var(--accent-red);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        button.action-btn:hover {
+            filter: brightness(1.2);
+            box-shadow: 0 0 20px rgba(255, 45, 85, 0.4);
+        }
+
+        @media (max-width: 1100px) {
+            .dashboard-container {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+
+            .top-bar {
+                padding: 0 20px;
+            }
+        }
+    </style>
+    <script>
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.add('light-mode');
+        }
+    </script>
+</head>
+
+<body>
+
+    <nav class="top-bar">
+        <div style="display: flex; align-items: center; gap: 20px;">
+            <a href="login.html" class="back-btn">←</a>
+        </div>
+        <div class="user-profile">
+            <div class="credit-badge">🪙 <span id="credit-count">450</span> pts</div>
+            <div class="adherence-badge" id="top-score">Score: 85%</div>
+            <div style="text-align: right; line-height: 1;">
+                <p style="font-weight: 700; font-size: 0.9rem;">Aryan Sharma</p>
+                <span style="font-size: 0.7rem; color: var(--text-dim);">Patient ID: #8821</span>
+            </div>
+            <div class="avatar"></div>
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+        <!-- 1. ADHERENCE HERO -->
+        <section class="card">
+            <div class="card-label"><span>🎯</span> Adherence Score</div>
+            <div class="hero-score-box">
+                <div class="progress-ring">
+                    <svg>
+                        <circle cx="70" cy="70" r="65"></circle>
+                        <circle class="active-bar" cx="70" cy="70" r="65" id="ring-bar"></circle>
+                    </svg>
+                    <div class="score-num" id="score-text">85%</div>
+                </div>
+                <p style="color: var(--success); font-weight: 700; font-size: 0.9rem;">Excellent Consistency</p>
+                <p style="color: var(--text-dim); font-size: 0.8rem; margin-top: 5px;">Earn 500 more pts for Gold Badge
+                </p>
+            </div>
+        </section>
+
+        <!-- 2. HEALTH METRICS -->
+        <section class="card">
+            <div class="card-label"><span>📊</span> Health Levels</div>
+            <div class="metric-row">
+                <div class="metric-header"><span>Blood Pressure</span> <span>120/80</span></div>
+                <div class="bar-wrap">
+                    <div class="bar-fill" style="width: 70%;"></div>
+                </div>
+            </div>
+            <div class="metric-row">
+                <div class="metric-header"><span>Sugar Level</span> <span>95 mg/dL</span></div>
+                <div class="bar-wrap">
+                    <div class="bar-fill" style="width: 45%; background: var(--accent-blue);"></div>
+                </div>
+            </div>
+            <div class="metric-row">
+                <div class="metric-header"><span>Heart Rate</span> <span>72 BPM</span></div>
+                <div class="pulse-container">
+                    <svg class="pulse-svg" viewBox="0 0 100 40">
+                        <path d="M0 20 L20 20 L25 10 L30 30 L35 20 L55 20 L60 0 L65 40 L70 20 L100 20">
+                            <animate attributeName="stroke-dasharray" from="0, 100" to="100, 0" dur="2s"
+                                repeatCount="indefinite" />
+                        </path>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. MEDICATION -->
+        <section class="card">
+            <div class="card-label"><span>💊</span> Medications</div>
+            <div class="med-row">
+                <div>
+                    <p class="med-name">Lisinopril</p>
+                    <p class="med-meta">10mg • 08:00 AM</p>
+                </div>
+                <div class="status-tag success">TAKEN</div>
+            </div>
+            <div class="med-row">
+                <div>
+                    <p class="med-name">Metformin</p>
+                    <p class="med-meta">500mg • 08:00 PM</p>
+                </div>
+                <div class="status-tag" id="med-2-status">PENDING</div>
+            </div>
+            <button class="action-btn" id="med-btn" onclick="takeMed(2)">Mark Evening as Taken (+50 pts)</button>
+        </section>
+
+        <!-- 4. REWARDS SYSTEM (NEW) -->
+        <section class="card">
+            <div class="card-label"><span>🎁</span> Health Rewards</div>
+            <div class="reward-item">
+                <div class="reward-info">
+                    <p>Free Video Consult</p>
+                    <span>600 pts</span>
+                </div>
+                <button class="redeem-btn" onclick="redeem(600, 'Free Video Consultation')">REDEEM</button>
+            </div>
+            <div class="reward-item">
+                <div class="reward-info">
+                    <p>Insurance Premium -5%</p>
+                    <span>1200 pts</span>
+                </div>
+                <button class="redeem-btn" onclick="redeem(1200, '5% Insurance Discount')">REDEEM</button>
+            </div>
+            <div class="reward-item">
+                <div class="reward-info">
+                    <p>Nutri-Check Kit</p>
+                    <span>300 pts</span>
+                </div>
+                <button class="redeem-btn" onclick="redeem(300, 'Nutri-Check Kit')">REDEEM</button>
+            </div>
+        </section>
+
+        <!-- 5. CHECKUPS -->
+        <section class="card">
+            <div class="card-label"><span>📅</span> Checkups</div>
+            <div class="timeline-item">
+                <p style="font-weight: 700;">General Cardiology</p>
+                <p style="font-size: 0.8rem; color: var(--text-dim);">Oct 12, 2023 • 10:30 AM</p>
+                <p style="font-size: 0.75rem; color: var(--success); margin-top: 4px;">Completed</p>
+            </div>
+            <div class="timeline-item" style="margin-bottom: 0;">
+                <p style="font-weight: 700; color: var(--accent-blue);">Blood Routine</p>
+                <p style="font-size: 0.8rem; color: var(--text-dim);">Jan 05, 2024 • 09:00 AM</p>
+                <p style="font-size: 0.75rem; color: var(--accent-red); margin-top: 4px;">Upcoming</p>
+            </div>
+        </section>
+
+        <!-- 6. CARE CIRCLE -->
+        <section class="card">
+            <div class="card-label"><span>🤝</span> Care Circle</div>
+            <div class="circle-wrap">
+                <div class="buddy">
+                    <div class="buddy-avatar">S<div class="status-dot"></div>
+                    </div>
+                    <p style="font-size: 0.7rem; font-weight: 700;">Sarah</p>
+                </div>
+                <div class="buddy">
+                    <div class="buddy-avatar">D<div class="status-dot"></div>
+                    </div>
+                    <p style="font-size: 0.7rem; font-weight: 700;">Dr. Aris</p>
+                </div>
+                <div class="buddy">
+                    <div class="buddy-avatar" style="opacity: 0.5;">P</div>
+                    <p style="font-size: 0.7rem; font-weight: 700;">Priya</p>
+                </div>
+            </div>
+            <button class="action-btn"
+                style="background: rgba(255,255,255,0.05); border: 1px solid var(--glass-border);"
+                onclick="motivate()">Motivate Circle</button>
+        </section>
+    </main>
+
+    <!-- ARCHEE CHATBOT -->
+    <div class="chat-window" id="chat-win">
+        <div class="chat-header">
+            <div
+                style="width: 35px; height: 35px; border-radius: 10px; background: var(--accent-red); display: flex; align-items: center; justify-content: center;">
+                A</div>
+            <div>
+                <p style="font-weight: 700; font-size: 0.9rem;">Archee AI</p>
+                <p style="font-size: 0.7rem; color: var(--success);">Online & Listening</p>
+            </div>
+        </div>
+        <div class="chat-body" id="chat-content">
+            <div class="bubble ai">Hello Aryan! You're 150 pts away from a Free Consultation. Taking your evening meds
+                will get you closer!</div>
+        </div>
+        <div class="chat-input">
+            <div style="background: var(--accent-blue); width: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; cursor: pointer;"
+                onclick="startVoice()">🎙️</div>
+            <input type="text" id="chat-in" placeholder="Ask about your health..."
+                onkeypress="if(event.key === 'Enter') handleChat()">
+        </div>
+    </div>
+    <div class="chatbot-trigger" onclick="toggleChat()">💬</div>
+
+    <script>
+        let userCredits = 450;
+        let userAdherence = 85;
+
+        // --- CREDIT & MED LOGIC ---
+        function takeMed(id) {
+            const status = document.getElementById(`med-${id}-status`);
+            if (status.innerText === "TAKEN") return;
+
+            status.innerText = "TAKEN";
+            status.className = "status-tag success";
+
+            // Increment Credits
+            userCredits += 50;
+            document.getElementById('credit-count').innerText = userCredits;
+
+            // Update Score
+            userAdherence = 92;
+            document.getElementById('score-text').innerText = "92%";
+            document.getElementById('ring-bar').style.strokeDashoffset = "32";
+            document.getElementById('top-score').innerText = "Score: 92%";
+
+            // Update Button
+            const btn = document.getElementById('med-btn');
+            btn.innerText = "All Meds Taken Today ✨";
+            btn.style.background = "var(--success)";
+            btn.disabled = true;
+
+            speak("Excellent work Aryan. 50 credits added to your wallet.");
+        }
+
+        // --- REWARD LOGIC ---
+        function redeem(cost, item) {
+            if (userCredits >= cost) {
+                userCredits -= cost;
+                document.getElementById('credit-count').innerText = userCredits;
+                alert(`Success! You have redeemed: ${item}. A voucher has been sent to your email.`);
+            } else {
+                alert(`Insufficient Credits! You need ${cost - userCredits} more points. Keep following your routine!`);
+            }
+        }
+
+        // --- CHAT LOGIC ---
+        function toggleChat() {
+            const win = document.getElementById('chat-win');
+            win.style.display = win.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        function handleChat(voiceText = null) {
+            const input = document.getElementById('chat-in');
+            const text = voiceText || input.value;
+            if (!text) return;
+
+            const content = document.getElementById('chat-content');
+            content.innerHTML += `<div class="bubble user">${text}</div>`;
+            input.value = '';
+
+            setTimeout(() => {
+                let reply = `You currently have ${userCredits} credits. Take your medications to earn more!`;
+                if (text.toLowerCase().includes("took my med")) {
+                    takeMed(2);
+                    reply = "Excellent work. I've updated your adherence score to 92% and added 50 credits!";
+                }
+                if (text.toLowerCase().includes("credit") || text.toLowerCase().includes("point")) {
+                    reply = `Your balance is ${userCredits} pts. You can redeem them for insurance discounts or consultations!`;
+                }
+                content.innerHTML += `<div class="bubble ai">${reply}</div>`;
+                content.scrollTop = content.scrollHeight;
+            }, 800);
+        }
+
+        function motivate() {
+            alert("Nudges sent to your Care Circle! They've been notified of your progress and your 92% adherence score.");
+        }
+
+        // --- VOICE ---
+        function startVoice() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return alert("Voice not supported.");
+            const recognition = new SpeechRecognition();
+            recognition.onresult = (e) => handleChat(e.results[0][0].transcript);
+            recognition.start();
+        }
+
+        function speak(text) {
+            const msg = new SpeechSynthesisUtterance(text);
+            window.speechSynthesis.speak(msg);
+        }
+    </script>
+</body>
+
+</html>

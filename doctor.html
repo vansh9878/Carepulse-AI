@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CARE AI | Physician Command Center</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --bg: #030303;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-red: #ff2d55;
+            --accent-blue: #00d2ff;
+            --accent-green: #10b981;
+            --accent-yellow: #f59e0b;
+            --text-main: #ffffff;
+            --text-dim: #8e8e93;
+            --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+        }
+
+        :root.light-mode {
+            --bg: #fdf6f7;
+            --glass: rgba(0, 0, 0, 0.05);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --accent-red: #ff6b81;
+            --accent-blue: #00a8cc;
+            --accent-green: #059669;
+            --accent-yellow: #d97706;
+            --text-main: #333333;
+            --text-dim: #666666;
+            --card-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 80px;
+            background: rgba(255, 255, 255, 0.02);
+            border-right: 1px solid var(--glass-border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px 0;
+            backdrop-filter: blur(10px);
+            z-index: 100;
+        }
+
+        .nav-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.3s;
+            color: var(--text-dim);
+            font-size: 1.2rem;
+        }
+
+        .nav-icon:hover,
+        .nav-icon.active {
+            background: var(--accent-red);
+            color: white;
+            box-shadow: 0 0 15px rgba(255, 45, 85, 0.4);
+        }
+
+        /* --- MAIN CONTAINER --- */
+        .main-container {
+            flex: 1;
+            padding: 30px 50px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .main-container::before {
+            content: '';
+            position: absolute;
+            top: -10%;
+            left: -10%;
+            width: 40%;
+            height: 40%;
+            background: radial-gradient(circle, rgba(255, 45, 85, 0.05) 0%, transparent 70%);
+            z-index: -1;
+        }
+
+        /* --- PAGE SWITCHING --- */
+        .page-view {
+            display: none;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .page-view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- TOP BAR --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        header span {
+            color: var(--accent-red);
+        }
+
+        .back-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 10px;
+            background: transparent;
+            border: 2px solid var(--text-main);
+            color: var(--text-main);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 900;
+            transition: 0.3s;
+        }
+
+        .back-btn:hover {
+            background: var(--text-main);
+            color: var(--bg);
+            transform: scale(1.1);
+        }
+
+        .dr-badge {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            padding: 8px 16px;
+            border-radius: 100px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .high-risk-count {
+            background: rgba(255, 45, 85, 0.1);
+            color: var(--accent-red);
+            font-weight: 800;
+            font-size: 0.8rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+
+        /* --- ORIGINAL HERO PANEL --- */
+        .hero-panel {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            padding: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            backdrop-filter: blur(20px);
+            box-shadow: var(--card-shadow);
+        }
+
+        .hero-info h2 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
+
+        .hero-info p {
+            color: var(--text-dim);
+            margin-bottom: 20px;
+        }
+
+        .risk-val {
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: var(--accent-red);
+            text-shadow: 0 0 30px rgba(255, 45, 85, 0.5);
+        }
+
+        .risk-label {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text-dim);
+        }
+
+        .hero-stats {
+            display: flex;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .h-stat {
+            border-left: 2px solid var(--glass-border);
+            padding-left: 15px;
+        }
+
+        .h-stat span {
+            display: block;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+        }
+
+        .h-stat b {
+            font-size: 1.1rem;
+            color: var(--accent-blue);
+        }
+
+        /* --- ORIGINAL INSIGHTS GRID --- */
+        .insights-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 25px;
+        }
+
+        .glass-card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 25px;
+            backdrop-filter: blur(15px);
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            margin-bottom: 25px;
+        }
+
+        .card-title {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: var(--text-dim);
+            margin-bottom: 20px;
+            letter-spacing: 1px;
+        }
+
+        /* Distribution Chart */
+        .chart-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+
+        .chart-label {
+            width: 60px;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+
+        .chart-bar-bg {
+            flex: 1;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .chart-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        /* Heatmap */
+        .heatmap {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .heat-box {
+            aspect-ratio: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+        }
+
+        .heat-on {
+            background: var(--accent-red);
+            opacity: 0.8;
+            box-shadow: 0 0 8px var(--accent-red);
+        }
+
+        /* Alerts Item Original */
+        .alert-item-orig {
+            background: rgba(255, 45, 85, 0.05);
+            border-left: 3px solid var(--accent-red);
+            padding: 12px;
+            border-radius: 0 12px 12px 0;
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+        }
+
+        /* Buttons */
+        .btn {
+            background: var(--accent-red);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn.sec {
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+        }
+
+        .btn:hover {
+            filter: brightness(1.2);
+            transform: scale(1.02);
+        }
+
+        /* --- PATIENTS PAGE SPECIFIC --- */
+        .patient-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .patient-table th {
+            text-align: left;
+            color: var(--text-dim);
+            font-size: 0.75rem;
+            padding: 15px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .patient-table td {
+            padding: 18px 15px;
+            border-bottom: 1px solid var(--glass-border);
+            font-size: 0.9rem;
+        }
+
+        .status-tag {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 800;
+        }
+
+        .status-tag.high {
+            background: rgba(255, 45, 85, 0.15);
+            color: var(--accent-red);
+        }
+
+        .status-tag.med {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-yellow);
+        }
+
+        /* --- SETTINGS SPECIFIC --- */
+        .settings-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 18px 0;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .toggle {
+            width: 44px;
+            height: 24px;
+            background: #333;
+            border-radius: 12px;
+            position: relative;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .toggle.active {
+            background: var(--accent-green);
+        }
+
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: 0.3s;
+        }
+
+        .toggle.active::after {
+            left: 22px;
+        }
+
+        /* --- MODAL --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal-card {
+            width: 400px;
+            background: var(--bg);
+            border: 1px solid var(--glass-border);
+            padding: 30px;
+            border-radius: 24px;
+        }
+
+        .modal-card input {
+            width: 100%;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            padding: 12px;
+            border-radius: 10px;
+            color: var(--text-main);
+            margin-bottom: 15px;
+            outline: none;
+        }
+
+        /* --- CHATBOT ORIGINAL --- */
+        .chatbot {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 20px;
+            background: var(--accent-red);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(255, 45, 85, 0.3);
+            font-size: 1.5rem;
+            transition: 0.3s;
+            z-index: 1000;
+        }
+
+        #chat-win {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 320px;
+            height: 400px;
+            background: var(--bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        /* --- TOAST --- */
+        #toast {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--accent-blue);
+            color: black;
+            padding: 12px 25px;
+            border-radius: 100px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            display: none;
+            z-index: 10000;
+            box-shadow: 0 10px 30px rgba(0, 210, 255, 0.3);
+        }
+    </style>
+    <script>
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.add('light-mode');
+        }
+    </script>
+</head>
+
+<body>
+
+    <div id="toast">AI INTERVENTION SENT SUCCESSFULY</div>
+
+    <!-- ADD PATIENT MODAL -->
+    <div class="modal-overlay" id="addPatientModal">
+        <div class="modal-card">
+            <h3 style="margin-bottom: 20px;">Register New Patient</h3>
+            <input type="text" id="newPName" placeholder="Patient Full Name">
+            <input type="text" id="newPCondition" placeholder="Primary Diagnosis">
+            <input type="number" id="newPRisk" placeholder="AI Risk % Assessment">
+            <div style="display: flex; gap: 10px;">
+                <button class="btn sec" style="flex:1" onclick="closeModal()">Cancel</button>
+                <button class="btn" style="flex:2" onclick="addNewPatient()">Register Patient</button>
+            </div>
+        </div>
+    </div>
+
+    <aside class="sidebar">
+        <div class="nav-icon active" id="nav-home" onclick="switchPage('home')">🏠</div>
+        <div class="nav-icon" id="nav-patients" onclick="switchPage('patients')">👥</div>
+        <div class="nav-icon" id="nav-alerts" onclick="switchPage('alerts')">🔔</div>
+        <div class="nav-icon" id="nav-settings" onclick="switchPage('settings')">⚙️</div>
+    </aside>
+
+    <main class="main-container">
+        <header>
+            <div style="display: flex; align-items: center; gap: 20px;">
+                <a href="login.html" class="back-btn">←</a>
+                <h1 style="margin-left: 10px;">Doctor <span>Dashboard</span></h1>
+            </div>
+            <div class="dr-badge">
+                <span class="high-risk-count">3 CRITICAL</span>
+                <p style="font-size: 0.85rem; font-weight: 600;">Dr. Sarah Jenkins</p>
+                <div style="width: 32px; height: 32px; border-radius: 50%; background: #333;"></div>
+            </div>
+        </header>
+
+        <!-- SECTION: HOME (YOUR ORIGINAL CONTENT) -->
+        <section id="page-home" class="page-view active">
+            <div class="hero-panel">
+                <div class="hero-info">
+                    <p style="color: var(--accent-red); font-weight: 700; font-size: 0.75rem;">SELECTED PATIENT FOCUS
+                    </p>
+                    <h2>Rahul Mehta</h2>
+                    <p>72% chance of care drop-off detected by AI</p>
+                    <div class="hero-stats">
+                        <div class="h-stat"><span>Adherence</span><b>24%</b></div>
+                        <div class="h-stat"><span>Heart Rate</span><b>82 bpm</b></div>
+                        <div class="h-stat"><span>BP</span><b>145/95</b></div>
+                    </div>
+                </div>
+                <div class="risk-display">
+                    <div class="risk-label">Risk Level</div>
+                    <div class="risk-val">72%</div>
+                    <div style="color: var(--accent-red); font-weight: 700; font-size: 0.8rem;">HIGH ALERT</div>
+                </div>
+            </div>
+
+            <div class="insights-grid">
+                <div class="glass-card">
+                    <div class="card-title">Risk Distribution</div>
+                    <div class="chart-row">
+                        <div class="chart-label">High</div>
+                        <div class="chart-bar-bg">
+                            <div class="chart-bar-fill" style="width: 25%; background: var(--accent-red);"></div>
+                        </div>
+                    </div>
+                    <div class="chart-row">
+                        <div class="chart-label">Med</div>
+                        <div class="chart-bar-bg">
+                            <div class="chart-bar-fill" style="width: 45%; background: #f59e0b;"></div>
+                        </div>
+                    </div>
+                    <div class="chart-row">
+                        <div class="chart-label">Low</div>
+                        <div class="chart-bar-bg">
+                            <div class="chart-bar-fill" style="width: 80%; background: #10b981;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-title">System Adherence Heatmap</div>
+                    <div class="heatmap">
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box"></div>
+                        <div class="heat-box heat-on"></div>
+                        <div class="heat-box"></div>
+                        <div class="heat-box heat-on"></div>
+                    </div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-title">Clinical Alerts</div>
+                    <div class="alert-item-orig"><b>Rahul:</b> Missed Lisinopril 3 days.</div>
+                    <div class="alert-item-orig"
+                        style="border-color: var(--accent-blue); background: rgba(0, 210, 255, 0.05);"><b>Amit:</b> BP
+                        Spike (160/100) detected.</div>
+                </div>
+
+                <div class="glass-card">
+                    <div class="card-title">AI Actions</div>
+                    <div style="display: flex; flex-direction: column; gap: 12px;">
+                        <button class="btn" onclick="showToast('AI REMINDER SENT TO ALL DROPOUT PATIENTS')">Send Global
+                            Nudge</button>
+                        <button class="btn sec" onclick="showToast('RE-EVALUATION SCHEDULED FOR RAHUL')">Schedule Urgent
+                            Checkup</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: PATIENTS (NEW DETAIL) -->
+        <section id="page-patients" class="page-view">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
+                <h2 style="font-size: 1.5rem;">Patient Roster</h2>
+                <div style="display: flex; gap: 15px;">
+                    <input type="text" placeholder="Search patients..."
+                        style="background: var(--glass); border: 1px solid var(--glass-border); padding: 10px 20px; border-radius: 12px; color: var(--text-main);">
+                    <button class="btn" onclick="openModal()" style="padding: 10px 25px;">+ Add Patient</button>
+                </div>
+            </div>
+            <div class="glass-card" style="padding: 0;">
+                <table class="patient-table" id="mainPatientTable">
+                    <thead>
+                        <tr>
+                            <th>Patient Name</th>
+                            <th>Condition</th>
+                            <th>Risk Score</th>
+                            <th>Last Activity</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><b>Rahul Mehta</b></td>
+                            <td>Hypertension</td>
+                            <td><span class="status-tag high">72% High</span></td>
+                            <td>2m ago</td>
+                            <td><button class="btn sec" style="padding: 5px 12px; font-size: 0.75rem;">View
+                                    Files</button></td>
+                        </tr>
+                        <tr>
+                            <td><b>Elena Rodriguez</b></td>
+                            <td>Diabetes Type II</td>
+                            <td><span class="status-tag med">48% Med</span></td>
+                            <td>1h ago</td>
+                            <td><button class="btn sec" style="padding: 5px 12px; font-size: 0.75rem;">View
+                                    Files</button></td>
+                        </tr>
+                        <tr>
+                            <td><b>Marcus Thorne</b></td>
+                            <td>Chronic COPD</td>
+                            <td><span class="status-tag high">81% High</span></td>
+                            <td>15m ago</td>
+                            <td><button class="btn sec" style="padding: 5px 12px; font-size: 0.75rem;">View
+                                    Files</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECTION: ALERTS (NEW DETAIL) -->
+        <section id="page-alerts" class="page-view">
+            <h2 style="font-size: 1.5rem; margin-bottom: 25px;">Clinical Notification Feed</h2>
+            <div class="glass-card">
+                <div class="card-title">Priority Notifications</div>
+                <div class="alert-item-orig">
+                    <div style="display: flex; justify-content: space-between;"><b>Critical Tachycardia</b><small>12:40
+                            PM</small></div>
+                    <p style="color:var(--text-dim); font-size: 0.8rem; margin-top: 5px;">Patient Marcus Thorne: Heart
+                        rate exceeded 120bpm for 5 mins.</p>
+                    <button class="btn" style="margin-top:10px; padding: 6px 15px; font-size: 0.7rem;">Emergency
+                        Call</button>
+                </div>
+                <div class="alert-item-orig"
+                    style="border-color: var(--accent-yellow); background: rgba(245, 158, 11, 0.05);">
+                    <div style="display: flex; justify-content: space-between;"><b>Non-Adherence Alert</b><small>10:15
+                            AM</small></div>
+                    <p style="color:var(--text-dim); font-size: 0.8rem; margin-top: 5px;">Elena Rodriguez missed morning
+                        insulin verification.</p>
+                    <button class="btn sec" style="margin-top:10px; padding: 6px 15px; font-size: 0.7rem;">Send AI
+                        SMS</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: SETTINGS (NEW DETAIL) -->
+        <section id="page-settings" class="page-view">
+            <h2 style="font-size: 1.5rem; margin-bottom: 25px;">AI Dashboard Configuration</h2>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+                <div class="glass-card">
+                    <div class="card-title">Clinical Parameters</div>
+                    <div class="settings-row">
+                        <div><b>AI Predictive Sensitivity</b><br><small style="color:var(--text-dim)">Adjust threshold
+                                for risk flagging</small></div>
+                        <input type="range" style="accent-color: var(--accent-red);">
+                    </div>
+                    <div class="settings-row">
+                        <div><b>Automated SMS Nudges</b><br><small style="color:var(--text-dim)">Allow AI to
+                                auto-message patients</small></div>
+                        <div class="toggle active" onclick="this.classList.toggle('active')"></div>
+                    </div>
+                </div>
+                <div class="glass-card">
+                    <div class="card-title">System Integration</div>
+                    <div class="settings-row">
+                        <div><b>EMR Live Sync</b><br><small style="color:var(--text-dim)">Connected to Hospital
+                                Mainframe</small></div>
+                        <span style="color: var(--accent-green); font-weight: 800; font-size: 0.7rem;">STABLE</span>
+                    </div>
+                    <div class="settings-row">
+                        <div><b>Wearable API</b><br><small style="color:var(--text-dim)">Apple Health / Fitbit
+                                Data</small></div>
+                        <div class="toggle active" onclick="this.classList.toggle('active')"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- CHATBOT ORIGINAL -->
+    <div id="chat-win">
+        <div style="padding: 20px; background: var(--accent-red); font-weight: 800; font-size: 0.8rem;">ARCHEE AI DOCTOR
+            ASSISTANT</div>
+        <div style="padding: 20px; flex: 1; font-size: 0.8rem; line-height: 1.5; color: var(--text-dim);">
+            > Currently monitoring 1,280 patients.<br>
+            > 3 high risk patients require your review.<br>
+            > Rahul Mehta is showing critical care drop-off patterns.
+        </div>
+        <div style="padding: 10px; background: rgba(0,0,0,0.3); border-top: 1px solid var(--glass-border);">
+            <input type="text" placeholder="Query patient data..."
+                style="width: 100%; background: transparent; border: none; color: var(--text-main); outline: none;">
+        </div>
+    </div>
+    <div class="chatbot" onclick="toggleChat()">💬</div>
+
+    <script>
+        function switchPage(pageId) {
+            // Reset all
+            document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-icon').forEach(n => n.classList.remove('active'));
+
+            // Activate target
+            document.getElementById('page-' + pageId).classList.add('active');
+            document.getElementById('nav-' + pageId).classList.add('active');
+        }
+
+        function toggleChat() {
+            const win = document.getElementById('chat-win');
+            win.style.display = win.style.display === 'flex' ? 'none' : 'flex';
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 3000);
+        }
+
+        function openModal() { document.getElementById('addPatientModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('addPatientModal').style.display = 'none'; }
+
+        function addNewPatient() {
+            const name = document.getElementById('newPName').value;
+            const condition = document.getElementById('newPCondition').value;
+            const risk = document.getElementById('newPRisk').value;
+
+            if (!name || !condition || !risk) return;
+
+            const table = document.getElementById('mainPatientTable').getElementsByTagName('tbody')[0];
+            const newRow = table.insertRow();
+            newRow.innerHTML = `
+            <td><b>${name}</b></td>
+            <td>${condition}</td>
+            <td><span class="status-tag med">${risk}% New</span></td>
+            <td>Just now</td>
+            <td><button class="btn sec" style="padding: 5px 12px; font-size: 0.75rem;">View Files</button></td>
+        `;
+
+            closeModal();
+            showToast("PATIENT ENROLLED IN CARE AI");
+        }
+    </script>
+</body>
+
+</html>

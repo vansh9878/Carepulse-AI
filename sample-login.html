@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - CarePulse AI</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f4f7fa; }
+        .login-container { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); width: 350px; text-align: center; }
+        input { width: 100%; padding: 14px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; box-sizing: border-box; }
+        button { width: 100%; padding: 14px; background: #ff0033; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 15px; }
+        button:hover { background: #d0002b; }
+        .error { color: #d0002b; margin-bottom: 15px; font-size: 14px; display: none; font-weight: bold;}
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h2>System Login</h2>
+        <div id="error-message" class="error"></div>
+        <input type="email" id="email" placeholder="Email Address">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="handleLogin()">Login Securely</button>
+    </div>
+
+    <script>
+        // Sample predefined test credentials are intentionally excluded.
+        // Once a user registers (or via seed script), they use this.
+
+        async function handleLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorMessage = document.getElementById('error-message');
+
+            try {
+                // 1. POST request to our new Auth login route
+                const response = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    errorMessage.style.display = 'block';
+                    errorMessage.innerText = data.message || 'Login failed';
+                    return;
+                }
+
+                // 2. Successful Login: Store token and user details in localStorage
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', JSON.stringify(data.user));
+
+                // 3. Smart Redirect based on role
+                if (data.user.role === 'admin') window.location.href = 'admin.html';
+                else if (data.user.role === 'doctor') window.location.href = 'doctor.html';
+                else window.location.href = 'patient.html';
+
+            } catch (error) {
+                console.error('Error logging in:', error);
+            }
+        }
+    </script>
+</body>
+</html>

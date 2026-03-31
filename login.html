@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CARE AI | Portal Experience</title>
+
+    <!-- Dependencies -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap"
+        rel="stylesheet">
+
+    <style>
+        :root {
+            --bg: #050505;
+            --accent-red: #ff0033;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text: #ffffff;
+            --text-dim: #94a3b8;
+        }
+
+        :root.light-mode {
+            --bg: #fdf6f7;
+            --accent-red: #ff6b81;
+            --glass: rgba(0, 0, 0, 0.03);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --text: #333333;
+            --text-dim: #64748b;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--bg);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: var(--text);
+        }
+
+        /* --- 3D BACKGROUND --- */
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        /* --- UI WRAPPER --- */
+        .ui-layer {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+            /* Let clicks pass through unless on a card */
+        }
+
+        .glass-card {
+            background: var(--glass);
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            pointer-events: all;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* --- LOGIN CARD --- */
+        #login-card {
+            width: 100%;
+            max-width: 400px;
+            padding: 40px;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        /* --- ROLE SELECTION (HIDDEN INITIALLY) --- */
+        #role-selection {
+            position: absolute;
+            display: none;
+            /* Toggled by JS */
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 800px;
+            opacity: 0;
+        }
+
+        .role-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            width: 100%;
+            margin-top: 30px;
+        }
+
+        .role-card {
+            padding: 40px 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid var(--glass-border);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .role-card:hover {
+            border-color: var(--accent-red);
+            transform: translateY(-10px);
+            background: rgba(255, 0, 51, 0.05);
+            box-shadow: 0 0 40px rgba(255, 0, 51, 0.2);
+        }
+
+        .role-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+            color: var(--text);
+        }
+
+        .role-card p {
+            font-size: 0.95rem;
+            color: var(--text-dim);
+            line-height: 1.5;
+        }
+
+        .role-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: var(--accent-red);
+            transition: 0.3s;
+        }
+
+        .role-card:hover .role-icon {
+            background: var(--accent-red);
+            color: #fff;
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        /* --- FORM ELEMENTS --- */
+        h1,
+        h2 {
+            font-weight: 800;
+            letter-spacing: -1px;
+            margin: 0 0 20px 0;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        input {
+            width: 100%;
+            padding: 16px;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 14px;
+            color: var(--text);
+            outline: none;
+            box-sizing: border-box;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--accent-red);
+            border: none;
+            border-radius: 14px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+
+        .login-btn:hover {
+            filter: brightness(1.2);
+            box-shadow: 0 0 20px rgba(255, 0, 51, 0.4);
+        }
+
+        .vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, transparent 0%, rgba(0, 0, 0, 0.8) 100%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 40px;
+            left: 40px;
+            width: 35px;
+            height: 35px;
+            border-radius: 10px;
+            background: transparent;
+            border: 2px solid var(--text);
+            color: var(--text);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: 900;
+            transition: 0.3s;
+            pointer-events: all;
+        }
+
+        .back-btn:hover {
+            background: var(--text);
+            color: var(--bg);
+            transform: scale(1.1);
+        }
+    </style>
+    <script>
+        if (localStorage.getItem('theme') === 'light') {
+            document.documentElement.classList.add('light-mode');
+        }
+    </script>
+</head>
+
+<body>
+
+    <div id="canvas-container"></div>
+    <div class="vignette"></div>
+
+    <div class="ui-layer">
+        <a href="start.html" class="back-btn">←</a>
+
+        <!-- LOGIN SECTION -->
+        <div class="glass-card" id="login-card">
+            <h1>CAREPULSE AI</h1>
+            <div class="input-group">
+                <input type="email" placeholder="Email Address">
+            </div>
+            <div class="input-group">
+                <input type="password" placeholder="Password">
+            </div>
+            <button class="login-btn" id="loginTrigger">Login to System</button>
+        </div>
+
+        <!-- ROLE SELECTION SECTION -->
+        <div id="role-selection">
+            <h2 style="font-size: 2.5rem;">Choose Your Role</h2>
+            <p style="color: var(--text-dim); margin-top: -10px;">Select an interface to continue</p>
+
+            <div class="role-grid">
+                <div class="glass-card role-card" onclick="selectRole('patient')">
+                    <div class="role-icon">♥</div>
+                    <a href="patient.html">
+                        <h3>Patient</h3>
+                        <p>Monitor your health metrics and get personalized insights.</p>
+                    </a>
+                </div>
+
+                <div class="glass-card role-card" onclick="selectRole('doctor')">
+                    <div class="role-icon">✚</div>
+                    <a href="doctor.html">
+                        <h3>DOCTOR</h3>
+                        <p>Monitor patient risk factors, predict drop-offs, and take clinical action instantly.</p>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * 3D HEART ENGINE
+         */
+        let scene, camera, renderer, heartPoints;
+        // Animation control object for GSAP
+        let heartParams = {
+            scale: 1.8,
+            pulseIntensity: 0.05,
+            pulseSpeed: 3,
+            opacity: 0.6
+        };
+
+        function initThree() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 5;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            const count = 15000;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+
+            for (let i = 0; i < count; i++) {
+                const t = Math.random() * Math.PI * 2;
+                let x = 16 * Math.pow(Math.sin(t), 3);
+                let y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+                let z = (Math.random() - 0.5) * 6;
+
+                positions[i * 3] = (x / 16);
+                positions[i * 3 + 1] = (y / 16);
+                positions[i * 3 + 2] = (z / 16);
+
+                colors[i * 3] = 0.8 + Math.random() * 0.2;
+                colors[i * 3 + 1] = 0;
+                colors[i * 3 + 2] = 0.1;
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.012,
+                vertexColors: true,
+                transparent: true,
+                opacity: heartParams.opacity,
+                blending: THREE.AdditiveBlending
+            });
+
+            heartPoints = new THREE.Points(geometry, material);
+            scene.add(heartPoints);
+
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const time = Date.now() * 0.001;
+
+            const pulse = heartParams.scale + Math.sin(time * heartParams.pulseSpeed) * heartParams.pulseIntensity;
+            heartPoints.scale.set(pulse, pulse, pulse);
+            heartPoints.rotation.y += 0.002;
+            heartPoints.material.opacity = heartParams.opacity;
+
+            renderer.render(scene, camera);
+        }
+
+        /**
+         * TRANSITION LOGIC
+         */
+        const loginBtn = document.getElementById('loginTrigger');
+
+        loginBtn.onclick = () => {
+            const tl = gsap.timeline();
+
+            // 1. Fade out Login Card
+            tl.to("#login-card", {
+                opacity: 0,
+                y: -50,
+                duration: 0.8,
+                ease: "power4.in",
+                onComplete: () => {
+                    document.getElementById('login-card').style.display = 'none';
+                }
+            });
+
+            // 2. Heart Transition (ZOOM + GLOW)
+            tl.to(heartParams, {
+                scale: 3.5,            // Zoom in
+                pulseIntensity: 0.15,  // Stronger beat
+                pulseSpeed: 1.5,       // Slower, more cinematic
+                opacity: 0.8,          // Increase glow
+                duration: 2.5,
+                ease: "expo.out"
+            }, "-=0.4");
+
+            // 3. Reveal Role Selection
+            tl.to("#role-selection", {
+                display: 'flex',
+                opacity: 1,
+                y: 0,
+                duration: 1.2,
+                ease: "power3.out"
+            }, "-=1.5");
+        };
+
+        function selectRole(role) {
+            console.log("Selected role:", role);
+            localStorage.setItem('userRole', role);
+
+            // Exit Animation
+            gsap.to(".role-card", {
+                scale: 0.8,
+                opacity: 0,
+                stagger: 0.1,
+                duration: 0.5,
+                ease: "power2.in",
+                onComplete: () => {
+                    alert("System loading " + role + " dashboard...");
+                }
+            });
+        }
+
+        window.onload = () => {
+            initThree();
+            gsap.to("#login-card", { opacity: 1, y: 0, duration: 1, delay: 0.5 });
+        };
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+
+</html>
